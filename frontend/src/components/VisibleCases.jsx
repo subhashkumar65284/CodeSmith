@@ -32,30 +32,30 @@ function VisibleCases({ problem, runResult, loadingRun }) {
     };
 
     return (
-        <div className="h-[40%] flex flex-col font-sans bg-[#0B1121] z-20 border-t border-slate-700/50">
+        <div className="h-full flex flex-col font-sans bg-[#0B1121] z-20 border-t border-slate-700/50 overflow-hidden">
             {/* Top Tabs */}
-            <div className="flex shrink-0 border-b border-slate-700/50 px-4 pt-2">
+            <div className="flex shrink-0 border-b border-slate-700/50 px-2 sm:px-4 pt-2 overflow-x-auto custom-scrollbar">
                 <button
                     onClick={() => handleTabChange("testcases")}
-                    className={`px-6 py-3 text-sm font-medium transition-colors rounded-t-lg flex items-center gap-2 ${
+                    className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium transition-colors rounded-t-lg flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
                         activeTab === "testcases"
                             ? "text-white bg-slate-800/50 border-b-2 border-emerald-500"
                             : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
                     }`}
                 >
-                    <TerminalSquare className="w-4 h-4" />
+                    <TerminalSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     Test Cases
                 </button>
                 {(loadingRun || (runResult && runResult.length > 0)) && (
                     <button
                         onClick={() => handleTabChange("testresults")}
-                        className={`px-6 py-3 text-sm font-medium transition-colors rounded-t-lg flex items-center gap-2 ${
+                        className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium transition-colors rounded-t-lg flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
                             activeTab === "testresults"
                                 ? "text-white bg-slate-800/50 border-b-2 border-emerald-500"
                                 : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
                         }`}
                     >
-                        <AlertCircle className="w-4 h-4" />
+                        <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         Test Results
                     </button>
                 )}
@@ -68,13 +68,13 @@ function VisibleCases({ problem, runResult, loadingRun }) {
                         {problem.visibleTestCases && problem.visibleTestCases.length > 0 ? (
                             <>
                                 {/* Pills Header - Always Visible */}
-                                <div className="flex-shrink-0 px-4 pt-4 pb-2 bg-[#0B1121] z-10 border-b border-slate-800/50">
+                                <div className="flex-shrink-0 px-3 sm:px-4 pt-3 sm:pt-4 pb-2 bg-[#0B1121] z-10 border-b border-slate-800/50">
                                     <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
                                         {problem.visibleTestCases.map((_, idx) => (
                                             <button
                                                 key={idx}
                                                 onClick={() => setSelectedCase(idx)}
-                                                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
+                                                className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
                                                     selectedCase === idx
                                                         ? `bg-slate-800 shadow-sm border-slate-600 text-slate-100`
                                                         : `bg-slate-900/50 border-slate-800/50 text-slate-400 hover:bg-slate-800 hover:text-slate-300`
@@ -88,14 +88,14 @@ function VisibleCases({ problem, runResult, loadingRun }) {
                                 </div>
                                 
                                 {/* Scrollable Input/Output */}
-                                <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
-                                    <div className="bg-[#1E293B] rounded-xl p-4 border border-slate-700/50 shadow-inner">
+                                <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4 custom-scrollbar">
+                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
                                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Input:</span>
-                                        <pre className="font-mono text-sm text-slate-200 whitespace-pre-wrap bg-[#0F172A] p-3 rounded-lg border border-slate-800">{problem.visibleTestCases[selectedCase]?.input}</pre>
+                                        <pre className="font-mono text-xs sm:text-sm text-slate-200 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{problem.visibleTestCases[selectedCase]?.input}</pre>
                                     </div>
-                                    <div className="bg-[#1E293B] rounded-xl p-4 border border-slate-700/50 shadow-inner">
+                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
                                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Expected Output:</span>
-                                        <pre className="font-mono text-sm text-emerald-400 whitespace-pre-wrap bg-[#0F172A] p-3 rounded-lg border border-slate-800">{problem.visibleTestCases[selectedCase]?.output}</pre>
+                                        <pre className="font-mono text-xs sm:text-sm text-emerald-400 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{problem.visibleTestCases[selectedCase]?.output}</pre>
                                     </div>
                                 </div>
                             </>
@@ -117,7 +117,7 @@ function VisibleCases({ problem, runResult, loadingRun }) {
                         ) : runResult && runResult.length > 0 ? (
                             <>
                                 {/* Pills Header - Always Visible */}
-                                <div className="flex-shrink-0 px-4 pt-4 pb-2 bg-[#0B1121] z-10 border-b border-slate-800/50">
+                                <div className="flex-shrink-0 px-3 sm:px-4 pt-3 sm:pt-4 pb-2 bg-[#0B1121] z-10 border-b border-slate-800/50">
                                     <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
                                         {runResult.map((res, idx) => {
                                             const statusInfo = getStatusInfo(res);
@@ -126,7 +126,7 @@ function VisibleCases({ problem, runResult, loadingRun }) {
                                                 <button
                                                     key={idx}
                                                     onClick={() => setSelectedCase(idx)}
-                                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
+                                                    className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
                                                         selectedCase === idx
                                                             ? `bg-slate-800 shadow-sm border-slate-600 text-slate-100`
                                                             : `bg-slate-900/50 border-slate-800/50 text-slate-400 hover:bg-slate-800 hover:text-slate-300`
@@ -141,49 +141,49 @@ function VisibleCases({ problem, runResult, loadingRun }) {
                                 </div>
                                 
                                 {/* Scrollable Results Details */}
-                                <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+                                <div className="flex-1 overflow-y-auto p-3 sm:p-4 custom-scrollbar">
                                     {(() => {
                                         const currentResult = runResult[selectedCase];
                                         if (!currentResult) return null;
                                         const statusInfo = getStatusInfo(currentResult);
                                         
                                         return (
-                                            <div className="space-y-4 pb-4">
-                                                <div className={`px-4 py-3 rounded-xl border flex items-center gap-3 ${statusInfo.bg} ${statusInfo.border}`}>
-                                                    <statusInfo.icon className={`w-5 h-5 ${statusInfo.color}`} />
+                                            <div className="space-y-3 sm:space-y-4 pb-4">
+                                                <div className={`px-3 sm:px-4 py-3 rounded-xl border flex items-center gap-3 ${statusInfo.bg} ${statusInfo.border}`}>
+                                                    <statusInfo.icon className={`w-5 h-5 ${statusInfo.color} shrink-0`} />
                                                     <div>
                                                         <h4 className={`text-sm font-bold ${statusInfo.color}`}>{statusInfo.label}</h4>
-                                                        <div className="flex items-center gap-4 mt-1 text-xs text-slate-400 font-mono">
+                                                        <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-1 text-xs text-slate-400 font-mono">
                                                             <span>Runtime: {currentResult.executionTime} ms</span>
                                                             <span>Memory: {currentResult.memoryUsed} KB</span>
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                <div className="space-y-4">
-                                                    <div className="bg-[#1E293B] rounded-xl p-4 border border-slate-700/50 shadow-inner">
+                                                <div className="space-y-3 sm:space-y-4">
+                                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
                                                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Input:</span>
-                                                        <pre className="font-mono text-sm text-slate-200 whitespace-pre-wrap bg-[#0F172A] p-3 rounded-lg border border-slate-800">{currentResult.stdin}</pre>
+                                                        <pre className="font-mono text-xs sm:text-sm text-slate-200 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{currentResult.stdin}</pre>
                                                     </div>
 
-                                                    <div className="bg-[#1E293B] rounded-xl p-4 border border-slate-700/50 shadow-inner">
+                                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
                                                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Output:</span>
-                                                        <pre className="font-mono text-sm text-slate-300 whitespace-pre-wrap bg-[#0F172A] p-3 rounded-lg border border-slate-800">{currentResult.stdout || <span className="text-slate-600 italic">No output</span>}</pre>
+                                                        <pre className="font-mono text-xs sm:text-sm text-slate-300 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{currentResult.stdout || <span className="text-slate-600 italic">No output</span>}</pre>
                                                     </div>
 
                                                     {currentResult.stderr && (
-                                                        <div className="bg-[#1E293B] rounded-xl p-4 border border-slate-700/50 shadow-inner">
+                                                        <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
                                                             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Details:</span>
-                                                            <pre className={`font-mono text-sm whitespace-pre-wrap bg-[#0F172A] p-3 rounded-lg border border-slate-800 ${currentResult.stderr.toLowerCase().includes('wrong answer') || currentResult.stderr.toLowerCase().includes('expected') ? 'text-amber-400' : 'text-rose-400'}`}>
+                                                            <pre className={`font-mono text-xs sm:text-sm whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800 ${currentResult.stderr.toLowerCase().includes('wrong answer') || currentResult.stderr.toLowerCase().includes('expected') ? 'text-amber-400' : 'text-rose-400'}`}>
                                                                 {currentResult.stderr}
                                                             </pre>
                                                         </div>
                                                     )}
 
                                                     {currentResult.exception && (
-                                                        <div className="bg-[#1E293B] rounded-xl p-4 border border-slate-700/50 shadow-inner">
+                                                        <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
                                                             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Exception:</span>
-                                                            <pre className="font-mono text-sm text-rose-400 whitespace-pre-wrap bg-[#0F172A] p-3 rounded-lg border border-slate-800">{currentResult.exception}</pre>
+                                                            <pre className="font-mono text-xs sm:text-sm text-rose-400 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{currentResult.exception}</pre>
                                                         </div>
                                                     )}
                                                 </div>
