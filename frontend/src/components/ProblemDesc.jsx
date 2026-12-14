@@ -1,50 +1,103 @@
 import { useState, useEffect } from "react";
 import axiosClient from "../utils/axiosClient";
 
-function ProblemDesc({ problem, submitResult, loadingSubmit }) {
-  const [activeTab, setActiveTab] = useState("description");
+function ProblemDesc({
+  problem,
+  submitResult,
+  loadingSubmit,
+  activeTab,
+  setActiveTab,
+}) {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (loadingSubmit) {
-      setActiveTab("result");
-    } else if (submitResult) {
-      setActiveTab("result");
-    }
+    if (!problem?._id) return;
+
+    let active = true;
     async function fetchSubmissions() {
-        setLoading(true);
-        try{
-            const response = await axiosClient.get(`user/problem/submissions/${problem._id}`);
-            setSubmissions(response.data);
-            setLoading(false)
-        }catch(err){
-            setError(err);
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await axiosClient.get(
+          `user/problem/submissions/${problem._id}`
+        );
+        if (active) {
+          setSubmissions(response.data || []);
         }
+      } catch (err) {
+        if (active) {
+          setError(err?.message || "Failed to load submissions.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
     }
     fetchSubmissions();
-  }, [submitResult, loadingSubmit]);
+    return () => {
+      active = false;
+    };
+  }, [submitResult, loadingSubmit, problem?._id]);
+
+  const diffKey = (problem?.difficulty || "").toLowerCase();
+  const diffLabel =
+    diffKey === "easy"
+      ? "Easy"
+      : diffKey === "medium"
+        ? "Medium"
+        : diffKey === "hard"
+          ? "Hard"
+          : problem?.difficulty;
+  const diffTextClass =
+    diffKey === "easy"
+      ? "text-[#5BB98C]"
+      : diffKey === "medium"
+        ? "text-[#E3B04B]"
+        : diffKey === "hard"
+          ? "text-[#E5705F]"
+          : "text-[#A3A5AB]";
+  const diffDotClass =
+    diffKey === "easy"
+      ? "bg-[#5BB98C]"
+      : diffKey === "medium"
+        ? "bg-[#E3B04B]"
+        : diffKey === "hard"
+          ? "bg-[#E5705F]"
+          : "bg-[#A3A5AB]";
+
+  const topicsList = Array.isArray(problem?.topics)
+    ? problem.topics
+    : typeof problem?.topics === "string"
+      ? problem.topics
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+      : [];
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden">
-      <div className="flex shrink-0 border-b border-slate-700/50 px-2 sm:px-4 pt-2 overflow-x-auto custom-scrollbar">
+    <div className="flex-1 flex flex-col h-full min-h-0 bg-[#111215] overflow-hidden">
+      {/* Tab Bar */}
+      <div className="h-[38px] shrink-0 flex items-center gap-6 px-4 border-b border-[#24272D] overflow-x-auto custom-scrollbar">
         <button
+          type="button"
           onClick={() => setActiveTab("description")}
-          className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium transition-colors rounded-t-lg whitespace-nowrap ${
+          className={`h-full inline-flex items-center text-[13px] font-medium relative whitespace-nowrap cursor-pointer ${
             activeTab === "description"
-              ? "text-white bg-slate-800/50 border-b-2 border-emerald-500"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
+              ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+              : "text-[#7A7D84] hover:text-[#A3A5AB]"
           }`}
         >
           Description
         </button>
+
         <button
+          type="button"
           onClick={() => setActiveTab("submissions")}
-          className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium transition-colors rounded-t-lg whitespace-nowrap ${
+          className={`h-full inline-flex items-center text-[13px] font-medium relative whitespace-nowrap cursor-pointer ${
             activeTab === "submissions"
-              ? "text-white bg-slate-800/50 border-b-2 border-emerald-500"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
+              ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+              : "text-[#7A7D84] hover:text-[#A3A5AB]"
           }`}
         >
           Submissions
@@ -52,212 +105,169 @@ function ProblemDesc({ problem, submitResult, loadingSubmit }) {
 
         {(loadingSubmit || submitResult !== null) && (
           <button
+            type="button"
             onClick={() => setActiveTab("result")}
-            className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium transition-colors rounded-t-lg whitespace-nowrap ${
+            className={`h-full inline-flex items-center gap-2 text-[13px] font-medium relative whitespace-nowrap cursor-pointer ${
               activeTab === "result"
-                ? "text-white bg-slate-800/50 border-b-2 border-emerald-500"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
+                ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+                : "text-[#7A7D84] hover:text-[#A3A5AB]"
             }`}
           >
-            Result
+            <span>Result</span>
+            {loadingSubmit ? (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E3B04B]" />
+            ) : submitResult ? (
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  submitResult.status === "accepted"
+                    ? "bg-[#5BB98C]"
+                    : submitResult.status === "pending"
+                      ? "bg-[#E3B04B]"
+                      : "bg-[#E5705F]"
+                }`}
+              />
+            ) : null}
           </button>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
+      {/* Tab Body */}
+      <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 custom-scrollbar">
         {activeTab === "description" && (
-          <>
-            <div className="mb-4 sm:mb-6 flex items-center justify-between">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight break-words">
-                {problem?.title}
-              </h1>
-            </div>
+          <div className="max-w-[68ch]">
+            <h1 className="text-[22px] leading-[28px] font-semibold tracking-[-0.01em] text-[#E8E6E1] mb-3 break-words">
+              {problem?.title}
+            </h1>
 
-            <div className="mb-6 sm:mb-8 flex flex-wrap gap-2 sm:gap-3 items-center">
+            <div className="flex flex-wrap items-center gap-2 mb-6">
               {problem?.difficulty && (
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider ${
-                    problem.difficulty.toLowerCase() === "easy"
-                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                      : problem.difficulty.toLowerCase() === "medium"
-                        ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                        : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium mr-1 ${diffTextClass}`}
                 >
-                  {problem.difficulty}
+                  <span
+                    className={`w-2 h-2 rounded-[2px] ${diffDotClass}`}
+                    aria-hidden="true"
+                  />
+                  {diffLabel}
                 </span>
               )}
 
-              {Array.isArray(problem?.topics)
-                ? problem.topics.map((topic, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700/50"
-                    >
-                      {topic}
-                    </span>
-                  ))
-                : typeof problem?.topics === "string" &&
-                  problem.topics.split(",").map((topic, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700/50"
-                    >
-                      {topic.trim()}
-                    </span>
-                  ))}
+              {topicsList.map((topic, idx) => (
+                <span
+                  key={idx}
+                  className="font-mono text-[11px] leading-[16px] text-[#A3A5AB] bg-[#1E2126] px-2 py-0.5 rounded-[4px]"
+                >
+                  {topic}
+                </span>
+              ))}
             </div>
 
-            <div className="prose prose-invert prose-slate max-w-none text-slate-300 leading-relaxed tracking-wide">
-              {problem?.description ? (
-                <div
-                  dangerouslySetInnerHTML={{ __html: problem.description }}
-                />
-              ) : (
-                <p className="italic text-slate-500">
-                  No description provided.
-                </p>
-              )}
-            </div>
-          </>
+            {problem?.description ? (
+              <div
+                className="problem-prose"
+                dangerouslySetInnerHTML={{ __html: problem.description }}
+              />
+            ) : (
+              <p className="text-[14px] text-[#7A7D84]">
+                No description provided.
+              </p>
+            )}
+          </div>
         )}
 
         {activeTab === "submissions" && (
-          <div className="text-slate-300">
-            <h2 className="text-2xl font-bold text-white mb-6">
-              Past Submissions
-            </h2>
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-[16px] font-semibold text-[#E8E6E1]">
+                Submissions
+              </h2>
+              {!loading && !error && (
+                <span className="font-mono text-[11px] text-[#7A7D84]">
+                  {submissions.length} total
+                </span>
+              )}
+            </div>
+
             {loading ? (
-              <div className="flex justify-center items-center py-10">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div>
+              <div className="space-y-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-[40px] bg-[#17191D] rounded-[4px]"
+                  />
+                ))}
               </div>
             ) : error ? (
-              <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 px-4 py-3 rounded-lg">
-                {error}
+              <div className="border-l-2 border-[#E5705F] bg-[#17191D] px-3.5 py-2.5 text-[13px] text-[#E5705F]">
+                {typeof error === "string"
+                  ? error
+                  : "Could not load submissions. Try again."}
               </div>
             ) : submissions.length === 0 ? (
-              <div className="bg-slate-800/30 border border-slate-700/50 text-slate-400 px-4 py-8 rounded-lg text-center">
-                No submissions found for this problem.
-              </div>
+              <p className="text-[13.5px] text-[#7A7D84] py-4">
+                No submissions yet for this problem.
+              </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-slate-700/50">
+              <div className="overflow-x-auto border-t border-b border-[#24272D]">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-slate-800/80">
-                    <tr className="border-b border-slate-700/50 text-slate-400 text-xs sm:text-sm uppercase tracking-wider">
-                      <th className="py-3 px-3 sm:px-6 font-medium">Status</th>
-                      <th className="py-3 px-3 sm:px-6 font-medium">Language</th>
-                      <th className="py-3 px-3 sm:px-6 font-medium">Runtime</th>
-                      <th className="py-3 px-3 sm:px-6 font-medium">Memory</th>
-                      <th className="py-3 px-3 sm:px-6 font-medium">Testcases</th>
-                      <th className="py-3 px-3 sm:px-6 font-medium">Time</th>
+                  <thead>
+                    <tr className="h-[34px] border-b border-[#24272D] font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#7A7D84]">
+                      <th className="pr-3 font-medium">Verdict</th>
+                      <th className="px-3 font-medium">Lang</th>
+                      <th className="px-3 font-medium">Runtime</th>
+                      <th className="px-3 font-medium">Memory</th>
+                      <th className="px-3 font-medium">Cases</th>
+                      <th className="pl-3 font-medium text-right">Time</th>
                     </tr>
                   </thead>
-                  <tbody className="text-xs sm:text-sm divide-y divide-slate-700/50 bg-slate-800/30">
-                    {submissions.map((sub, idx) => (
-                      <tr
-                        key={idx}
-                        className="hover:bg-slate-800/50 transition-colors"
-                      >
-                        <td className="py-3 px-3 sm:px-6">
-                          <span
-                            className={`inline-flex items-center gap-1.5 font-semibold ${
-                              sub.status === "accepted"
-                                ? "text-emerald-400"
-                                : sub.status === "pending"
-                                  ? "text-amber-400"
-                                  : "text-rose-400"
-                            }`}
-                          >
-                            {sub.status === "accepted" && (
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                            )}
-                            {sub.status === "failed" && (
-                              <svg
-                                className="w-4 h-4"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M6 18L18 6M6 6l12 12"
-                                />
-                              </svg>
-                            )}
-                            {sub.status === "pending" && (
-                              <svg
-                                className="w-4 h-4 animate-spin"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                />
-                              </svg>
-                            )}
-                            {sub.status.charAt(0).toUpperCase() +
-                              sub.status.slice(1)}
-                          </span>
-                          {sub.errMessage && sub.status === "failed" && (
-                            <p
-                              className="text-xs text-rose-500 mt-1 truncate max-w-[200px]"
-                              title={sub.errMessage}
-                            >
-                              {sub.errMessage}
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 sm:px-6 capitalize font-medium text-slate-300">
-                          {sub.language}
-                        </td>
-                        <td className="py-3 px-3 sm:px-6 font-mono text-slate-400">
-                          {sub.runtime} ms
-                        </td>
-                        <td className="py-3 px-3 sm:px-6 font-mono text-slate-400">
-                          {sub.memory} KB
-                        </td>
-                        <td className="py-3 px-3 sm:px-6">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 h-2 bg-slate-700 rounded-full overflow-hidden w-20">
-                              <div
-                                className={`h-full ${sub.status === "accepted" ? "bg-emerald-500" : "bg-rose-500"}`}
-                                style={{
-                                  width: `${(sub.testcasesPassed / Math.max(sub.totalTestcases, 1)) * 100}%`,
-                                }}
-                              ></div>
-                            </div>
-                            <span className="text-xs font-mono text-slate-400">
-                              {sub.testcasesPassed}/{sub.totalTestcases}
+                  <tbody className="divide-y divide-[#24272D] text-[12.5px]">
+                    {submissions.map((sub, idx) => {
+                      const statusColor =
+                        sub.status === "accepted"
+                          ? "text-[#5BB98C]"
+                          : sub.status === "pending"
+                            ? "text-[#E3B04B]"
+                            : "text-[#E5705F]";
+                      return (
+                        <tr
+                          key={sub._id || idx}
+                          className="h-[44px] hover:bg-[#17191D] transition-colors"
+                        >
+                          <td className="pr-3">
+                            <span className={`font-medium capitalize ${statusColor}`}>
+                              {sub.status}
                             </span>
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 sm:px-6 text-slate-500 whitespace-nowrap">
-                          {new Date(sub.createdAt).toLocaleDateString()}{" "}
-                          {new Date(sub.createdAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </td>
-                      </tr>
-                    ))}
+                            {sub.errMessage && sub.status === "failed" && (
+                              <p
+                                className="font-mono text-[11px] text-[#E5705F] truncate max-w-[180px]"
+                                title={sub.errMessage}
+                              >
+                                {sub.errMessage}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-3 font-mono text-[12px] text-[#A3A5AB] uppercase">
+                            {sub.language}
+                          </td>
+                          <td className="px-3 font-mono text-[12px] text-[#A3A5AB]">
+                            {sub.runtime} ms
+                          </td>
+                          <td className="px-3 font-mono text-[12px] text-[#A3A5AB]">
+                            {sub.memory} KB
+                          </td>
+                          <td className="px-3 font-mono text-[12px] text-[#7A7D84]">
+                            {sub.testcasesPassed}/{sub.totalTestcases}
+                          </td>
+                          <td className="pl-3 font-mono text-[11px] text-[#7A7D84] text-right whitespace-nowrap">
+                            {new Date(sub.createdAt).toLocaleDateString()}{" "}
+                            {new Date(sub.createdAt).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -266,196 +276,90 @@ function ProblemDesc({ problem, submitResult, loadingSubmit }) {
         )}
 
         {activeTab === "result" && (
-          <div className="text-slate-300 h-full">
+          <div className="max-w-[68ch]">
             {loadingSubmit ? (
-              <div className="flex flex-col items-center justify-center h-full py-20 text-slate-400 space-y-6">
-                <div className="relative">
-                  <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-emerald-500"></div>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="h-8 w-8 rounded-full bg-[#141C2F] border-2 border-slate-700/50"></div>
-                  </div>
-                </div>
-                <p className="animate-pulse text-lg font-medium tracking-wide text-emerald-400/80">Your code is being submitted...</p>
+              <div className="py-12 flex items-center gap-3 font-mono text-[13px] text-[#A3A5AB]">
+                <span className="inline-block w-3.5 h-3.5 rounded-full border border-[#31353C] border-t-[#C6F135] animate-spin" />
+                <span>Judging submission...</span>
               </div>
             ) : submitResult ? (
-              <>
-            <h2
-              className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 flex items-center gap-2 sm:gap-3 ${
-                submitResult.status === "accepted"
-                  ? "text-emerald-400"
-                  : submitResult.status === "pending"
-                    ? "text-amber-400"
-                    : "text-rose-400"
-              }`}
-            >
-              {submitResult.status === "accepted" && (
-                <svg
-                  className="w-6 h-6 sm:w-8 sm:h-8 shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+              <div className="space-y-5">
+                {/* Inline Result Panel with 2px colored left bar */}
+                <div
+                  className={`bg-[#0B0C0E] border border-[#24272D] border-l-2 rounded-[6px] p-4 ${
+                    submitResult.status === "accepted"
+                      ? "border-l-[#5BB98C]"
+                      : submitResult.status === "pending"
+                        ? "border-l-[#E3B04B]"
+                        : "border-l-[#E5705F]"
+                  }`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              )}
-              {submitResult.status === "failed" && (
-                <svg
-                  className="w-6 h-6 sm:w-8 sm:h-8 shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              )}
-              {submitResult.status === "pending" && (
-                <svg
-                  className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                  />
-                </svg>
-              )}
-              <span>
-                Submission{" "}
-                {submitResult.status.charAt(0).toUpperCase() +
-                  submitResult.status.slice(1)}
-              </span>
-            </h2>
+                  <div className="flex items-baseline justify-between gap-4 mb-2">
+                    <h2
+                      className={`text-[16px] font-semibold capitalize ${
+                        submitResult.status === "accepted"
+                          ? "text-[#5BB98C]"
+                          : submitResult.status === "pending"
+                            ? "text-[#E3B04B]"
+                            : "text-[#E5705F]"
+                      }`}
+                    >
+                      {submitResult.status === "accepted"
+                        ? "Accepted"
+                        : submitResult.status}
+                    </h2>
+                    {submitResult.totalTestcases !== undefined && (
+                      <span className="font-mono text-[12px] text-[#7A7D84]">
+                        {submitResult.testcasesPassed} /{" "}
+                        {submitResult.totalTestcases} passed
+                      </span>
+                    )}
+                  </div>
 
-            <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-4 sm:p-6 mb-4 sm:mb-6 shadow-lg">
-              <div
-                className={`grid ${submitResult.language ? "grid-cols-2 md:grid-cols-4" : "grid-cols-1"} gap-3 sm:gap-6 mb-4 sm:mb-6`}
-              >
-                <div className="bg-slate-900/50 p-3 sm:p-4 rounded-lg border border-slate-700/30">
-                  <p className="text-slate-400 text-xs sm:text-sm mb-1 font-medium">
-                    Status
-                  </p>
-                  <p
-                    className={`text-base sm:text-lg font-bold ${
-                      submitResult.status === "accepted"
-                        ? "text-emerald-400"
-                        : submitResult.status === "pending"
-                          ? "text-amber-400"
-                          : "text-rose-400"
-                    }`}
-                  >
-                    {submitResult.status.charAt(0).toUpperCase() +
-                      submitResult.status.slice(1)}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-5 font-mono text-[12px] text-[#A3A5AB]">
+                    {submitResult.runtime !== undefined && (
+                      <span>Runtime {submitResult.runtime} ms</span>
+                    )}
+                    {submitResult.memory !== undefined && (
+                      <span>
+                        Memory {submitResult.memory}{" "}
+                        {submitResult.language === "cpp" ||
+                        submitResult.language === "c" ||
+                        submitResult.language === "java"
+                          ? "MB"
+                          : "KB"}
+                      </span>
+                    )}
+                    {submitResult.language && (
+                      <span className="uppercase text-[#7A7D84]">
+                        {submitResult.language}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                {submitResult.language && (
-                  <div className="bg-slate-900/50 p-3 sm:p-4 rounded-lg border border-slate-700/30">
-                    <p className="text-slate-400 text-xs sm:text-sm mb-1 font-medium">
-                      Language
-                    </p>
-                    <p className="text-base sm:text-lg font-bold text-slate-200 capitalize">
-                      {submitResult.language}
-                    </p>
+
+                {(submitResult.errMessage || submitResult.error) && (
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84]">
+                      Details
+                    </div>
+                    <pre className="bg-[#0B0C0E] border border-[#24272D] border-l-2 border-l-[#E5705F] rounded-[6px] p-3.5 font-mono text-[12.5px] leading-[19px] text-[#E5705F] overflow-x-auto whitespace-pre-wrap break-all">
+                      {submitResult.errMessage || submitResult.error}
+                    </pre>
                   </div>
                 )}
-                {submitResult.runtime !== undefined && (
-                  <div className="bg-slate-900/50 p-3 sm:p-4 rounded-lg border border-slate-700/30">
-                    <p className="text-slate-400 text-xs sm:text-sm mb-1 font-medium">
-                      Runtime
-                    </p>
-                    <p className="text-base sm:text-lg font-bold text-slate-200">
-                      {submitResult.runtime} ms
-                    </p>
-                  </div>
-                )}
-                {submitResult.memory !== undefined && (
-                  <div className="bg-slate-900/50 p-3 sm:p-4 rounded-lg border border-slate-700/30">
-                    <p className="text-slate-400 text-xs sm:text-sm mb-1 font-medium">
-                      Memory
-                    </p>
-                    <p className="text-base sm:text-lg font-bold text-slate-200">
-                      {submitResult.memory}{" "}
-                      {submitResult.language === "cpp" ||
-                      submitResult.language === "c" ||
-                      submitResult.language === "java"
-                        ? "MB"
-                        : "KB"}
-                    </p>
+
+                {submitResult.code && (
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84]">
+                      Submitted Code
+                    </div>
+                    <pre className="bg-[#0B0C0E] border border-[#24272D] rounded-[6px] p-3.5 font-mono text-[12.5px] leading-[19px] text-[#E8E6E1] overflow-x-auto">
+                      <code>{submitResult.code}</code>
+                    </pre>
                   </div>
                 )}
               </div>
-
-              {submitResult.totalTestcases !== undefined && (
-                <div className="mb-2 bg-slate-900/50 p-3 sm:p-5 rounded-lg border border-slate-700/30">
-                  <div className="flex justify-between items-end mb-3">
-                    <p className="text-slate-300 font-medium text-base sm:text-lg">
-                      Testcases Passed
-                    </p>
-                    <p className="font-mono text-lg sm:text-xl">
-                      <span
-                        className={
-                          submitResult.status === "accepted"
-                            ? "text-emerald-400 font-bold"
-                            : "text-rose-400 font-bold"
-                        }
-                      >
-                        {submitResult.testcasesPassed}
-                      </span>
-                      <span className="text-slate-500">
-                        {" "}
-                        / {submitResult.totalTestcases}
-                      </span>
-                    </p>
-                  </div>
-                  <div className="h-3 w-full bg-slate-800 rounded-full overflow-hidden shadow-inner border border-slate-700/50">
-                    <div
-                      className={`h-full rounded-full transition-all duration-1000 ease-out ${submitResult.status === "accepted" ? "bg-emerald-500" : "bg-rose-500"}`}
-                      style={{
-                        width: `${(submitResult.testcasesPassed / Math.max(submitResult.totalTestcases, 1)) * 100}%`,
-                      }}
-                    ></div>
-                  </div>
-                </div>
-              )}
-
-              {(submitResult.errMessage || submitResult.error) && (
-                <div className="mt-4 sm:mt-6">
-                  <p className="text-slate-400 text-xs sm:text-sm mb-2 font-medium">
-                    Error Message
-                  </p>
-                  <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 px-4 sm:px-5 py-3 sm:py-4 rounded-lg font-mono text-xs sm:text-sm overflow-x-auto whitespace-pre-wrap break-all shadow-inner">
-                    {submitResult.errMessage || submitResult.error}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {submitResult.code && (
-              <div>
-                <p className="text-slate-400 text-xs sm:text-sm mb-2 font-medium">
-                  Submitted Code
-                </p>
-                <div className="bg-[#0d1117] border border-slate-700/50 rounded-xl p-4 sm:p-5 overflow-x-auto shadow-inner">
-                  <pre className="font-mono text-xs sm:text-sm text-slate-300">
-                    <code>{submitResult.code}</code>
-                  </pre>
-                </div>
-              </div>
-            )}
-              </>
             ) : null}
           </div>
         )}

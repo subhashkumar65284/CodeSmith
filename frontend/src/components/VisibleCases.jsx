@@ -1,203 +1,281 @@
-import { TerminalSquare, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
-function VisibleCases({ problem, runResult, loadingRun }) {
-    const [activeTab, setActiveTab] = useState("testcases");
-    const [selectedCase, setSelectedCase] = useState(0);
+function VisibleCases({
+  problem,
+  runResult,
+  loadingRun,
+  activeTab,
+  setActiveTab,
+}) {
+  const [selectedCase, setSelectedCase] = useState(0);
 
-    useEffect(() => {
-        if (loadingRun) {
-            setActiveTab("testresults");
-            setSelectedCase(0);
-        } else if (runResult && runResult.length > 0) {
-            setActiveTab("testresults");
-            setSelectedCase(0);
-        }
-    }, [runResult, loadingRun]);
-
-    const getStatusInfo = (res) => {
-        if (res.exception) return { type: "error", label: "Runtime Error", color: "text-rose-500", bg: "bg-rose-500/10", border: "border-rose-500/20", icon: AlertCircle };
-        if (res.stderr) {
-            if (res.stderr.toLowerCase().includes("wrong answer") || res.stderr.toLowerCase().includes("expected")) {
-                return { type: "wrong", label: "Wrong Answer", color: "text-rose-500", bg: "bg-rose-500/10", border: "border-rose-500/20", icon: XCircle };
-            }
-            return { type: "error", label: "Error", color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/20", icon: AlertCircle };
-        }
-        return { type: "success", label: "Accepted", color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-500/20", icon: CheckCircle2 };
+  const getStatusInfo = (res) => {
+    if (res.exception) {
+      return {
+        type: "error",
+        label: "Runtime Error",
+        textColor: "text-[#E5705F]",
+        borderLeft: "border-l-[#E5705F]",
+        dotColor: "bg-[#E5705F]",
+      };
+    }
+    if (res.stderr) {
+      if (
+        res.stderr.toLowerCase().includes("wrong answer") ||
+        res.stderr.toLowerCase().includes("expected")
+      ) {
+        return {
+          type: "wrong",
+          label: "Wrong Answer",
+          textColor: "text-[#E5705F]",
+          borderLeft: "border-l-[#E5705F]",
+          dotColor: "bg-[#E5705F]",
+        };
+      }
+      return {
+        type: "error",
+        label: "Error",
+        textColor: "text-[#E3B04B]",
+        borderLeft: "border-l-[#E3B04B]",
+        dotColor: "bg-[#E3B04B]",
+      };
+    }
+    return {
+      type: "success",
+      label: "Accepted",
+      textColor: "text-[#5BB98C]",
+      borderLeft: "border-l-[#5BB98C]",
+      dotColor: "bg-[#5BB98C]",
     };
+  };
 
-    const handleTabChange = (tab) => {
-        setActiveTab(tab);
-        setSelectedCase(0);
-    };
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setSelectedCase(0);
+  };
 
-    return (
-        <div className="h-full flex flex-col font-sans bg-[#0B1121] z-20 border-t border-slate-700/50 overflow-hidden">
-            {/* Top Tabs */}
-            <div className="flex shrink-0 border-b border-slate-700/50 px-2 sm:px-4 pt-2 overflow-x-auto custom-scrollbar">
-                <button
-                    onClick={() => handleTabChange("testcases")}
-                    className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium transition-colors rounded-t-lg flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
-                        activeTab === "testcases"
-                            ? "text-white bg-slate-800/50 border-b-2 border-emerald-500"
-                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
-                    }`}
-                >
-                    <TerminalSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    Test Cases
-                </button>
-                {(loadingRun || (runResult && runResult.length > 0)) && (
+  const passedCount = Array.isArray(runResult)
+    ? runResult.filter((r) => !r.exception && !r.stderr).length
+    : 0;
+
+  return (
+    <div className="h-full flex flex-col bg-[#111215] overflow-hidden">
+      {/* Top Tabs */}
+      <div className="h-[36px] shrink-0 flex items-center gap-6 px-4 border-b border-[#24272D]">
+        <button
+          type="button"
+          onClick={() => handleTabChange("testcases")}
+          className={`h-full inline-flex items-center text-[12.5px] font-medium relative whitespace-nowrap cursor-pointer ${
+            activeTab === "testcases"
+              ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+              : "text-[#7A7D84] hover:text-[#A3A5AB]"
+          }`}
+        >
+          Testcase
+        </button>
+
+        {(loadingRun || (runResult && runResult.length > 0)) && (
+          <button
+            type="button"
+            onClick={() => handleTabChange("testresults")}
+            className={`h-full inline-flex items-center gap-2 text-[12.5px] font-medium relative whitespace-nowrap cursor-pointer ${
+              activeTab === "testresults"
+                ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+                : "text-[#7A7D84] hover:text-[#A3A5AB]"
+            }`}
+          >
+            <span>Test Result</span>
+            {loadingRun ? (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E3B04B]" />
+            ) : runResult && runResult.length > 0 ? (
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  runResult.some((r) => r.stderr || r.exception)
+                    ? "bg-[#E5705F]"
+                    : "bg-[#5BB98C]"
+                }`}
+              />
+            ) : null}
+          </button>
+        )}
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 custom-scrollbar">
+        {activeTab === "testcases" && (
+          <>
+            {problem?.visibleTestCases && problem.visibleTestCases.length > 0 ? (
+              <div className="space-y-3">
+                {/* Case Switcher */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  {problem.visibleTestCases.map((_, idx) => (
                     <button
-                        onClick={() => handleTabChange("testresults")}
-                        className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium transition-colors rounded-t-lg flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
-                            activeTab === "testresults"
-                                ? "text-white bg-slate-800/50 border-b-2 border-emerald-500"
-                                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/30"
-                        }`}
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedCase(idx)}
+                      className={`h-[26px] px-2.5 rounded-[6px] font-mono text-[12px] whitespace-nowrap cursor-pointer ${
+                        selectedCase === idx
+                          ? "bg-[#1E2126] text-[#E8E6E1] border border-[#31353C]"
+                          : "bg-transparent text-[#7A7D84] border border-transparent hover:text-[#A3A5AB] hover:bg-[#17191D]"
+                      }`}
                     >
-                        <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        Test Results
+                      Case {idx + 1}
                     </button>
-                )}
-            </div>
+                  ))}
+                </div>
 
-            {/* Main Content Area */}
-            <div className="flex-1 flex flex-col overflow-hidden bg-[#0B1121]">
-                {activeTab === "testcases" && (
-                    <>
-                        {problem.visibleTestCases && problem.visibleTestCases.length > 0 ? (
-                            <>
-                                {/* Pills Header - Always Visible */}
-                                <div className="flex-shrink-0 px-3 sm:px-4 pt-3 sm:pt-4 pb-2 bg-[#0B1121] z-10 border-b border-slate-800/50">
-                                    <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
-                                        {problem.visibleTestCases.map((_, idx) => (
-                                            <button
-                                                key={idx}
-                                                onClick={() => setSelectedCase(idx)}
-                                                className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
-                                                    selectedCase === idx
-                                                        ? `bg-slate-800 shadow-sm border-slate-600 text-slate-100`
-                                                        : `bg-slate-900/50 border-slate-800/50 text-slate-400 hover:bg-slate-800 hover:text-slate-300`
-                                                }`}
-                                            >
-                                                <div className={`w-1.5 h-1.5 rounded-full ${selectedCase === idx ? 'bg-slate-400' : 'bg-slate-600'}`}></div>
-                                                Case {idx + 1}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                
-                                {/* Scrollable Input/Output */}
-                                <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4 custom-scrollbar">
-                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
-                                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Input:</span>
-                                        <pre className="font-mono text-xs sm:text-sm text-slate-200 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{problem.visibleTestCases[selectedCase]?.input}</pre>
-                                    </div>
-                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
-                                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Expected Output:</span>
-                                        <pre className="font-mono text-xs sm:text-sm text-emerald-400 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{problem.visibleTestCases[selectedCase]?.output}</pre>
-                                    </div>
-                                </div>
-                            </>
-                        ) : (
-                            <div className="flex-1 flex items-center justify-center text-slate-500 italic p-4">
-                                No visible test cases provided.
-                            </div>
-                        )}
-                    </>
-                )}
+                {/* Input / Expected Output */}
+                <div className="space-y-3">
+                  <div>
+                    <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84] mb-1.5">
+                      Input
+                    </div>
+                    <pre className="bg-[#0B0C0E] border border-[#24272D] rounded-[6px] px-3 py-2 font-mono text-[12.5px] leading-[19px] text-[#E8E6E1] whitespace-pre-wrap break-all">
+                      {problem.visibleTestCases[selectedCase]?.input}
+                    </pre>
+                  </div>
+                  <div>
+                    <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84] mb-1.5">
+                      Expected
+                    </div>
+                    <pre className="bg-[#0B0C0E] border border-[#24272D] rounded-[6px] px-3 py-2 font-mono text-[12.5px] leading-[19px] text-[#E8E6E1] whitespace-pre-wrap break-all">
+                      {problem.visibleTestCases[selectedCase]?.output}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[13px] text-[#7A7D84]">
+                No visible test cases provided.
+              </p>
+            )}
+          </>
+        )}
 
-                {activeTab === "testresults" && (
-                    <>
-                        {loadingRun ? (
-                            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 space-y-5 py-10">
-                                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-500"></div>
-                                <p className="animate-pulse text-sm font-medium tracking-wide">Executing Code...</p>
-                            </div>
-                        ) : runResult && runResult.length > 0 ? (
-                            <>
-                                {/* Pills Header - Always Visible */}
-                                <div className="flex-shrink-0 px-3 sm:px-4 pt-3 sm:pt-4 pb-2 bg-[#0B1121] z-10 border-b border-slate-800/50">
-                                    <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
-                                        {runResult.map((res, idx) => {
-                                            const statusInfo = getStatusInfo(res);
-                                            const Icon = statusInfo.icon;
-                                            return (
-                                                <button
-                                                    key={idx}
-                                                    onClick={() => setSelectedCase(idx)}
-                                                    className={`px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
-                                                        selectedCase === idx
-                                                            ? `bg-slate-800 shadow-sm border-slate-600 text-slate-100`
-                                                            : `bg-slate-900/50 border-slate-800/50 text-slate-400 hover:bg-slate-800 hover:text-slate-300`
-                                                    }`}
-                                                >
-                                                    <Icon className={`w-3.5 h-3.5 ${statusInfo.color}`} />
-                                                    Case {idx + 1}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                                
-                                {/* Scrollable Results Details */}
-                                <div className="flex-1 overflow-y-auto p-3 sm:p-4 custom-scrollbar">
-                                    {(() => {
-                                        const currentResult = runResult[selectedCase];
-                                        if (!currentResult) return null;
-                                        const statusInfo = getStatusInfo(currentResult);
-                                        
-                                        return (
-                                            <div className="space-y-3 sm:space-y-4 pb-4">
-                                                <div className={`px-3 sm:px-4 py-3 rounded-xl border flex items-center gap-3 ${statusInfo.bg} ${statusInfo.border}`}>
-                                                    <statusInfo.icon className={`w-5 h-5 ${statusInfo.color} shrink-0`} />
-                                                    <div>
-                                                        <h4 className={`text-sm font-bold ${statusInfo.color}`}>{statusInfo.label}</h4>
-                                                        <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-1 text-xs text-slate-400 font-mono">
-                                                            <span>Runtime: {currentResult.executionTime} ms</span>
-                                                            <span>Memory: {currentResult.memoryUsed} KB</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
+        {activeTab === "testresults" && (
+          <>
+            {loadingRun ? (
+              <div className="flex-1 flex items-center gap-3 py-6 font-mono text-[12.5px] text-[#A3A5AB]">
+                <span className="inline-block w-3.5 h-3.5 rounded-full border border-[#31353C] border-t-[#C6F135] animate-spin" />
+                <span>Running test cases...</span>
+              </div>
+            ) : runResult && runResult.length > 0 ? (
+              (() => {
+                const currentResult = runResult[selectedCase];
+                if (!currentResult) return null;
+                const statusInfo = getStatusInfo(currentResult);
 
-                                                <div className="space-y-3 sm:space-y-4">
-                                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
-                                                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Input:</span>
-                                                        <pre className="font-mono text-xs sm:text-sm text-slate-200 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{currentResult.stdin}</pre>
-                                                    </div>
+                return (
+                  <div className="space-y-3">
+                    {/* Inline Result Summary with 2px colored left bar */}
+                    <div
+                      className={`bg-[#0B0C0E] border border-[#24272D] border-l-2 ${statusInfo.borderLeft} rounded-[6px] px-3.5 py-2.5`}
+                    >
+                      <div className="flex items-baseline justify-between gap-4">
+                        <span
+                          className={`text-[14px] font-semibold ${statusInfo.textColor}`}
+                        >
+                          {statusInfo.label}
+                        </span>
+                        <span className="font-mono text-[11.5px] text-[#7A7D84]">
+                          {passedCount} / {runResult.length} passed
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-4 mt-1 font-mono text-[11.5px] text-[#7A7D84]">
+                        <span>Runtime {currentResult.executionTime} ms</span>
+                        <span>Memory {currentResult.memoryUsed} KB</span>
+                      </div>
+                    </div>
 
-                                                    <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
-                                                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Output:</span>
-                                                        <pre className="font-mono text-xs sm:text-sm text-slate-300 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{currentResult.stdout || <span className="text-slate-600 italic">No output</span>}</pre>
-                                                    </div>
+                    {/* Case Switcher */}
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                      {runResult.map((res, idx) => {
+                        const info = getStatusInfo(res);
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setSelectedCase(idx)}
+                            className={`h-[26px] px-2.5 rounded-[6px] font-mono text-[12px] whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer ${
+                              selectedCase === idx
+                                ? "bg-[#1E2126] text-[#E8E6E1] border border-[#31353C]"
+                                : "bg-transparent text-[#7A7D84] border border-transparent hover:text-[#A3A5AB] hover:bg-[#17191D]"
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${info.dotColor}`}
+                              aria-hidden="true"
+                            />
+                            Case {idx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                                                    {currentResult.stderr && (
-                                                        <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
-                                                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Details:</span>
-                                                            <pre className={`font-mono text-xs sm:text-sm whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800 ${currentResult.stderr.toLowerCase().includes('wrong answer') || currentResult.stderr.toLowerCase().includes('expected') ? 'text-amber-400' : 'text-rose-400'}`}>
-                                                                {currentResult.stderr}
-                                                            </pre>
-                                                        </div>
-                                                    )}
+                    {/* Input / Output / Error Details */}
+                    <div className="space-y-3">
+                      <div>
+                        <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84] mb-1">
+                          Input
+                        </div>
+                        <pre className="bg-[#0B0C0E] border border-[#24272D] rounded-[6px] px-3 py-2 font-mono text-[12.5px] leading-[19px] text-[#E8E6E1] whitespace-pre-wrap break-all">
+                          {currentResult.stdin}
+                        </pre>
+                      </div>
 
-                                                    {currentResult.exception && (
-                                                        <div className="bg-[#1E293B] rounded-xl p-3 sm:p-4 border border-slate-700/50 shadow-inner">
-                                                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Exception:</span>
-                                                            <pre className="font-mono text-xs sm:text-sm text-rose-400 whitespace-pre-wrap break-all bg-[#0F172A] p-2.5 sm:p-3 rounded-lg border border-slate-800">{currentResult.exception}</pre>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        );
-                                    })()}
-                                </div>
-                            </>
-                        ) : null}
-                    </>
-                )}
-            </div>
-        </div>
-    );
+                      <div>
+                        <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84] mb-1">
+                          Output
+                        </div>
+                        <pre className="bg-[#0B0C0E] border border-[#24272D] rounded-[6px] px-3 py-2 font-mono text-[12.5px] leading-[19px] text-[#E8E6E1] whitespace-pre-wrap break-all">
+                          {currentResult.stdout || (
+                            <span className="text-[#7A7D84]">No output</span>
+                          )}
+                        </pre>
+                      </div>
+
+                      {currentResult.stderr && (
+                        <div>
+                          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84] mb-1">
+                            Details
+                          </div>
+                          <pre
+                            className={`bg-[#0B0C0E] border border-[#24272D] rounded-[6px] px-3 py-2 font-mono text-[12.5px] leading-[19px] whitespace-pre-wrap break-all ${
+                              currentResult.stderr
+                                .toLowerCase()
+                                .includes("wrong answer") ||
+                              currentResult.stderr
+                                .toLowerCase()
+                                .includes("expected")
+                                ? "text-[#E3B04B]"
+                                : "text-[#E5705F]"
+                            }`}
+                          >
+                            {currentResult.stderr}
+                          </pre>
+                        </div>
+                      )}
+
+                      {currentResult.exception && (
+                        <div>
+                          <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84] mb-1">
+                            Exception
+                          </div>
+                          <pre className="bg-[#0B0C0E] border border-[#24272D] rounded-[6px] px-3 py-2 font-mono text-[12.5px] leading-[19px] text-[#E5705F] whitespace-pre-wrap break-all">
+                            {currentResult.exception}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()
+            ) : null}
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default VisibleCases;

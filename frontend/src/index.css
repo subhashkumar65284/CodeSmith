@@ -2,9 +2,192 @@
 @plugin "daisyui";
 
 @theme {
-  --font-poppins: "Poppins", sans-serif;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-editorial: "Instrument Serif", Georgia, serif;
 }
 
+:root {
+  color-scheme: dark;
+  /* surfaces */
+  --bg-canvas: #0B0C0E;
+  --bg-surface: #111215;
+  --bg-raised: #17191D;
+  --bg-hover: #1E2126;
+  --line: #24272D;
+  --line-strong: #31353C;
+  /* text */
+  --text: #E8E6E1;
+  --text-2: #A3A5AB;
+  --text-3: #7A7D84;
+  /* accent */
+  --accent: #C6F135;
+  --accent-hover: #D6FF52;
+  --accent-ink: #0B0C0E;
+  --accent-sub: #1A2208;
+  /* status */
+  --easy: #5BB98C;
+  --medium: #E3B04B;
+  --hard: #E5705F;
+  /* shape and motion */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --nav-h: 56px;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+html,
 body {
-  font-family: "Poppins", sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-style: italic;
+}
+
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  transition:
+    color 120ms var(--ease),
+    background-color 120ms var(--ease),
+    border-color 120ms var(--ease),
+    opacity 120ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Quiet scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--text-3);
+}
+
+/* Popover shadow (the only shadow permitted by spec) */
+.popover-shadow {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Problem description HTML styling */
+.problem-prose {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 24px;
+  max-width: 68ch;
+}
+
+.problem-prose p {
+  margin-bottom: 14px;
+  color: var(--text);
+}
+
+.problem-prose h1,
+.problem-prose h2,
+.problem-prose h3,
+.problem-prose h4 {
+  color: var(--text);
+  font-weight: 600;
+  margin-top: 24px;
+  margin-bottom: 10px;
+}
+
+.problem-prose ul,
+.problem-prose ol {
+  padding-left: 20px;
+  margin-bottom: 14px;
+  color: var(--text-2);
+}
+
+.problem-prose li {
+  margin-bottom: 6px;
+}
+
+.problem-prose ul li {
+  list-style-type: disc;
+}
+
+.problem-prose ol li {
+  list-style-type: decimal;
+}
+
+.problem-prose pre {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text);
+  overflow-x: auto;
+  margin-bottom: 16px;
+}
+
+.problem-prose code {
+  background-color: var(--bg-hover);
+  border-radius: var(--r-sm);
+  padding: 2px 5px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.problem-prose pre code {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+.problem-prose strong {
+  color: var(--text);
+  font-weight: 600;
 }

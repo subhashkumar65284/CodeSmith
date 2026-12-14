@@ -1,155 +1,307 @@
-import { Menu } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Menu, X, Search } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "../slices/authSlice";
-import { useNavigate, NavLink } from "react-router";
-import { useRef, useEffect } from "react";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
-gsap.registerPlugin(useGSAP);
+import { useNavigate, NavLink, useLocation } from "react-router";
+import Wordmark from "./Wordmark";
 
 export default function Navbar() {
-  const { user, isAuthenticated, loading, error } = useSelector(
-    (state) => state.auth,
-  );
+  const { user, isAuthenticated } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const navRef = useRef();
-  const tl = useRef();
+  const location = useLocation();
 
-  useGSAP(
-    () => {
-      tl.current = gsap.timeline({ paused: true });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [navSearch, setNavSearch] = useState("");
+  const dropdownRef = useRef(null);
+  const searchInputRef = useRef(null);
 
-      tl.current.from(".navTo", {
-        y: -15,
-        opacity: 0,
-        stagger: 0.2,
-        duration: 1,
-      });
-    },
-    { scope: navRef },
-  );
+  const initials =
+    `${user?.firstName?.charAt(0) || ""}${user?.lastName?.charAt(0) || ""}`.toUpperCase() ||
+    "U";
 
+  // Close menus on Escape or outside click
   useEffect(() => {
-    if (!loading && tl.current) {
-      tl.current.play();
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setMobileMenuOpen(false);
+        searchInputRef.current?.blur();
+      }
+      if (
+        e.key === "/" &&
+        location.pathname !== "/" &&
+        !["INPUT", "TEXTAREA", "SELECT"].includes(
+          document.activeElement?.tagName
+        ) &&
+        !document.activeElement?.isContentEditable
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    const onClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [location.pathname]);
+
+  const handleNavSearchSubmit = (e) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    const q = navSearch.trim();
+    if (q) {
+      navigate(`/?search=${encodeURIComponent(q)}`);
+      setNavSearch("");
+      searchInputRef.current?.blur();
+    } else {
+      navigate("/");
     }
-  }, [loading]);
+  };
 
   const onLogoutClick = () => {
+    setMenuOpen(false);
+    setMobileMenuOpen(false);
     dispatch(logoutUser());
   };
-  const onAdminDashboardClick = () => {
-    navigate("/admin");
-  };
-  const onProblemsClick = () => {
-    navigate("/");
-  };
-  const onProfileClick = () => {
-    navigate("/profile");
-  };
+
   return (
-    <div
-      ref={navRef}
-      className="navbar shadow-sm sticky top-0 z-50 bg-linear-to-r from-indigo-700/70 via-purple-800/70 to-purple-900/70 backdrop-blur-lg border-b border-white/10 px-4 md:px-8"
-    >
-      {/* Mobile Menu & Logo */}
-      <div className="navbar-start w-full md:w-auto flex-1 md:flex-none">
-        <div className="dropdown md:hidden">
-          <div
-            tabIndex={0}
-            role="button"
-            className="btn btn-ghost btn-circle text-white"
-          >
-            <Menu className="w-6 h-6" />
-          </div>
-          <ul
-            tabIndex={0}
-            className="menu menu-sm dropdown-content mt-3 z-1 p-2 shadow bg-base-100 rounded-box w-52"
-          >
-            <li>
-              <a className="navTo inline-block cursor-pointer">Problems</a>
-            </li>
-            <li>
-              <a className="navTo inline-block cursor-pointer">About Us</a>
-            </li>
-          </ul>
-        </div>
+    <header className="w-full h-[56px] bg-[#0B0C0E] border-b border-[#24272D] relative z-40 shrink-0">
+      <div className="max-w-[1200px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+        {/* Left: Wordmark + Primary Nav */}
+        <div className="flex items-center gap-8 h-full">
+          <Wordmark to={isAuthenticated ? "/" : "/aboutUs"} />
 
-        <div className="flex items-center gap-3 shrink-0 ml-2 md:ml-0">
-          <img src="/favicon.svg" className="w-10 h-10" alt="Logo" />
-          <a className="text-xl md:text-2xl font-black text-white">CodeSmith</a>
-        </div>
-      </div>
-
-      {/* Desktop Navigation */}
-      <div className="navbar-center hidden md:flex flex-1 justify-center">
-        <ul className="flex gap-8 text-white/90 font-medium">
-          <li>
+          <nav className="hidden md:flex items-center gap-6 h-full">
             <NavLink
               to="/"
-              onClick={onProblemsClick}
+              end
               className={({ isActive }) =>
-                `navTo inline-block cursor-pointer transition-colors relative
-      ${isActive ? "text-white after:absolute after:left-0 after:-bottom-1 after:w-full after:h-0.5 after:bg-white" : "hover:text-white"}`
+                `h-full inline-flex items-center text-[13.5px] font-medium relative ${
+                  isActive
+                    ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+                    : "text-[#7A7D84] hover:text-[#A3A5AB]"
+                }`
               }
             >
               Problems
             </NavLink>
-          </li>
-          <li>
             <NavLink
               to="/aboutUs"
-              onClick={onProblemsClick}
               className={({ isActive }) =>
-                `navTo inline-block cursor-pointer transition-colors relative
-      ${isActive ? "text-white after:absolute after:left-0 after:-bottom-1 after:w-full after:h-0.5 after:bg-white" : "hover:text-white"}`
+                `h-full inline-flex items-center text-[13.5px] font-medium relative ${
+                  isActive
+                    ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+                    : "text-[#7A7D84] hover:text-[#A3A5AB]"
+                }`
               }
             >
-              About Us
+              About
             </NavLink>
-          </li>
-        </ul>
-      </div>
+            {isAuthenticated && user?.role === "admin" && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `h-full inline-flex items-center text-[13.5px] font-medium relative ${
+                    isActive
+                      ? "text-[#E8E6E1] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:bg-[#C6F135]"
+                      : "text-[#7A7D84] hover:text-[#A3A5AB]"
+                  }`
+                }
+              >
+                Admin
+              </NavLink>
+            )}
+          </nav>
+        </div>
 
-      {/* User Profile */}
-      <div className="navbar-end shrink-0 w-auto">
-        {isAuthenticated ? (
-          <div className="dropdown dropdown-end">
-            <div
-              tabIndex={0}
-              role="button"
-              className="btn btn-ghost btn-circle avatar flex justify-center items-center hover:bg-white/20 transition-colors"
-            >
-              <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
-                <span className="text-2xl">{user?.firstName?.charAt(0)}</span>
-              </div>
+        {/* Right: Quick search (off Home) + Auth / Avatar */}
+        <div className="flex items-center gap-3">
+          {isAuthenticated && location.pathname !== "/" && (
+            <form onSubmit={handleNavSearchSubmit} className="hidden sm:block relative">
+              <Search
+                className="w-4 h-4 text-[#7A7D84] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.5}
+              />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                placeholder="Search problems"
+                className="w-[200px] lg:w-[220px] h-[32px] bg-[#111215] border border-[#31353C] rounded-[6px] pl-8 pr-7 text-[13px] text-[#E8E6E1] placeholder:text-[#7A7D84] focus:outline-none focus:border-[#C6F135]"
+              />
+              <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#7A7D84] bg-[#1E2126] px-1.5 py-0.5 rounded-[4px] leading-none">
+                /
+              </kbd>
+            </form>
+          )}
+
+          {isAuthenticated ? (
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-label="Account menu"
+                className="w-[28px] h-[28px] rounded-[6px] bg-[#1E2126] border border-[#31353C] hover:border-[#7A7D84] flex items-center justify-center font-mono text-[11px] font-medium text-[#E8E6E1] cursor-pointer"
+              >
+                {initials}
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 mt-2 w-[200px] bg-[#17191D] border border-[#31353C] rounded-[6px] popover-shadow py-1 z-50">
+                  <div className="px-3 py-2 border-b border-[#24272D]">
+                    <p className="text-[13px] font-medium text-[#E8E6E1] truncate">
+                      {user?.firstName} {user?.lastName}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#7A7D84] truncate">
+                      {user?.email}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate("/profile");
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-[13px] text-[#A3A5AB] hover:text-[#E8E6E1] hover:bg-[#1E2126] cursor-pointer"
+                  >
+                    Profile
+                  </button>
+                  {user?.role === "admin" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        navigate("/admin");
+                      }}
+                      className="w-full text-left px-3 py-1.5 text-[13px] text-[#A3A5AB] hover:text-[#E8E6E1] hover:bg-[#1E2126] cursor-pointer"
+                    >
+                      Admin dashboard
+                    </button>
+                  )}
+                  <div className="my-1 border-t border-[#24272D]" />
+                  <button
+                    type="button"
+                    onClick={onLogoutClick}
+                    className="w-full text-left px-3 py-1.5 text-[13px] text-[#E5705F] hover:bg-[#1E2126] cursor-pointer"
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
             </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="h-[32px] px-[14px] rounded-[6px] text-[13px] font-medium text-[#A3A5AB] hover:text-[#E8E6E1] cursor-pointer"
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/signup")}
+                className="h-[32px] px-[14px] rounded-[6px] text-[13px] font-medium bg-[#C6F135] hover:bg-[#D6FF52] text-[#0B0C0E] cursor-pointer"
+              >
+                Sign up
+              </button>
+            </div>
+          )}
 
-            <ul
-              tabIndex={0}
-              className="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-52 p-2 shadow"
-            >
-              <li onClick={onProfileClick}>
-                <a className="justify-between cursor-pointer">Profile</a>
-              </li>
-              <li onClick={onLogoutClick}>
-                <a>Logout</a>
-              </li>
-              {user?.role === "admin" ? (
-                <li onClick={onAdminDashboardClick}>
-                  <a>Admin Dashboard</a>
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        ) : (
-          <div className="flex gap-2">
-            <button onClick={() => navigate('/login')} className="btn btn-ghost text-white cursor-pointer">Login</button>
-            <button onClick={() => navigate('/signup')} className="btn bg-indigo-600 text-white border-none hover:bg-indigo-700 cursor-pointer">Sign Up</button>
-          </div>
-        )}
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            className="md:hidden w-[32px] h-[32px] rounded-[6px] bg-[#17191D] border border-[#31353C] flex items-center justify-center text-[#A3A5AB] hover:text-[#E8E6E1] cursor-pointer"
+          >
+            {mobileMenuOpen ? (
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            ) : (
+              <Menu className="w-4 h-4" strokeWidth={1.5} />
+            )}
+          </button>
+        </div>
       </div>
-    </div>
+
+      {/* Mobile Dropdown Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden bg-[#111215] border-b border-[#24272D] px-4 py-3 space-y-1 popover-shadow">
+          <NavLink
+            to="/"
+            end
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              `block px-3 py-2 rounded-[6px] text-[13.5px] font-medium ${
+                isActive
+                  ? "bg-[#17191D] text-[#E8E6E1] border-l-2 border-[#C6F135]"
+                  : "text-[#A3A5AB] hover:bg-[#17191D] hover:text-[#E8E6E1]"
+              }`
+            }
+          >
+            Problems
+          </NavLink>
+          <NavLink
+            to="/aboutUs"
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              `block px-3 py-2 rounded-[6px] text-[13.5px] font-medium ${
+                isActive
+                  ? "bg-[#17191D] text-[#E8E6E1] border-l-2 border-[#C6F135]"
+                  : "text-[#A3A5AB] hover:bg-[#17191D] hover:text-[#E8E6E1]"
+              }`
+            }
+          >
+            About
+          </NavLink>
+          {isAuthenticated && user?.role === "admin" && (
+            <NavLink
+              to="/admin"
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `block px-3 py-2 rounded-[6px] text-[13.5px] font-medium ${
+                  isActive
+                    ? "bg-[#17191D] text-[#E8E6E1] border-l-2 border-[#C6F135]"
+                    : "text-[#A3A5AB] hover:bg-[#17191D] hover:text-[#E8E6E1]"
+                }`
+              }
+            >
+              Admin
+            </NavLink>
+          )}
+          {!isAuthenticated && (
+            <div className="pt-2 mt-2 border-t border-[#24272D] flex gap-2">
+              <button
+                type="button"
+                onClick={() => navigate("/login")}
+                className="flex-1 h-[32px] rounded-[6px] bg-[#17191D] border border-[#31353C] text-[13px] font-medium text-[#E8E6E1] cursor-pointer"
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/signup")}
+                className="flex-1 h-[32px] rounded-[6px] bg-[#C6F135] text-[13px] font-medium text-[#0B0C0E] cursor-pointer"
+              >
+                Sign up
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </header>
   );
 }

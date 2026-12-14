@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Trash2, Search, Check } from "lucide-react";
+import { ArrowLeft, Search, Check } from "lucide-react";
 import { useNavigate } from "react-router";
-import axios from "axios";
 import axiosClient from "../utils/axiosClient";
 
 export default function AdminDeleteProblem() {
   const navigate = useNavigate();
   const [problemId, setProblemId] = useState("");
+  const [selectedTitle, setSelectedTitle] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -14,6 +14,20 @@ export default function AdminDeleteProblem() {
   const [submitError, setSubmitError] = useState("");
   const [success, setSuccess] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const searchProblems = async (query) => {
+    setIsSearching(true);
+    try {
+      const response = await axiosClient.get("problem/", {
+        params: { search: query, limit: 5 },
+      });
+      setSearchResults(response.data.problems || []);
+    } catch (error) {
+      console.error("Search failed", error);
+    } finally {
+      setIsSearching(false);
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -26,22 +40,9 @@ export default function AdminDeleteProblem() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const searchProblems = async (query) => {
-    setIsSearching(true);
-    try {
-      const response = await axiosClient.get("problem/", {
-        params: { search: query, limit: 5 }
-      });
-      setSearchResults(response.data.problems || []);
-    } catch (error) {
-      console.error("Search failed", error);
-    } finally {
-      setIsSearching(false);
-    }
-  };
-
-  const selectProblem = (id) => {
-    setProblemId(id);
+  const selectProblem = (prob) => {
+    setProblemId(prob._id);
+    setSelectedTitle(prob.title || "");
     setSearchTerm("");
     setSearchResults([]);
     setSubmitError("");
@@ -55,7 +56,11 @@ export default function AdminDeleteProblem() {
       return;
     }
 
-    if (!window.confirm("Are you sure you want to delete this problem? This action cannot be undone.")) {
+    if (
+      !window.confirm(
+        "Are you sure you want to delete this problem? This action cannot be undone."
+      )
+    ) {
       return;
     }
 
@@ -65,105 +70,146 @@ export default function AdminDeleteProblem() {
 
     try {
       const response = await axiosClient.delete(`problem/admin/${problemId}`);
-      
+
       if (response.status === 200) {
         setSuccess(true);
         setTimeout(() => navigate("/admin"), 2000);
       }
     } catch (error) {
-      setSubmitError(error.response?.data || "An error occurred while deleting the problem.");
+      setSubmitError(
+        error.response?.data || "An error occurred while deleting the problem."
+      );
     } finally {
       setIsDeleting(false);
     }
   };
 
   return (
-    <div className="w-full min-h-[calc(100vh-4rem)] bg-[#030014] text-white p-6 sm:p-10 flex flex-col items-center justify-center">
-      <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl relative backdrop-blur-xl">
+    <div className="w-full flex-1 bg-[#0B0C0E] text-[#E8E6E1]">
+      <div className="max-w-[520px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-6">
         <button
+          type="button"
           onClick={() => navigate("/admin")}
-          className="flex items-center gap-2 text-white/60 hover:text-white mb-8 transition-colors"
+          className="inline-flex items-center gap-1.5 text-[13px] text-[#7A7D84] hover:text-[#E8E6E1] cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+          <span>Back to dashboard</span>
         </button>
 
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-full bg-pink-500/20 flex items-center justify-center mb-4">
-            <Trash2 className="w-8 h-8 text-pink-400" />
-          </div>
-          <h1 className="text-2xl font-bold text-white text-center">Delete Problem</h1>
-          <p className="text-white/50 text-sm text-center mt-2">
-            Search for a problem to permanently delete.
-          </p>
-        </div>
-
-        {submitError && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-lg text-red-400 text-sm text-center">
-            {typeof submitError === 'string' ? submitError : 'Error deleting problem'}
-          </div>
-        )}
-
-        {success && (
-          <div className="mb-6 p-4 bg-green-500/10 border border-green-500/50 rounded-lg text-green-400 text-sm text-center">
-            Problem deleted successfully! Redirecting...
-          </div>
-        )}
-
-        <form onSubmit={handleDelete} className="space-y-6">
-          <div className="space-y-1 relative">
-            <label className="text-xs font-medium text-white/80">Search Problem</label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/40">
-                <Search className="w-4.5 h-4.5" />
-              </div>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/50 transition-all placeholder:text-white/20"
-                placeholder="Type problem title..."
-              />
+        <div className="bg-[#111215] border border-[#24272D] rounded-[10px] p-6 space-y-6">
+          <div className="space-y-1">
+            <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#E5705F]">
+              Danger zone
             </div>
-            
-            {/* Dropdown Results */}
-            {searchTerm.trim() && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-[#0B0A1A] border border-white/10 rounded-xl overflow-hidden z-20 shadow-2xl max-h-60 overflow-y-auto">
-                {isSearching ? (
-                  <div className="p-4 text-center text-sm text-white/50">Searching...</div>
-                ) : searchResults.length > 0 ? (
-                  searchResults.map(prob => (
-                    <div 
-                      key={prob._id} 
-                      onClick={() => selectProblem(prob._id)}
-                      className="p-3 hover:bg-white/5 border-b border-white/5 cursor-pointer flex items-center justify-between transition-colors"
-                    >
-                      <div>
-                        <h4 className="text-sm font-medium text-white">{prob.title}</h4>
-                        <p className="text-xs text-white/50 capitalize">{prob.difficulty}</p>
-                      </div>
-                      {problemId === prob._id && <Check className="w-4 h-4 text-pink-400" />}
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-4 text-center text-sm text-white/50">No problems found</div>
-                )}
+            <h1 className="text-[22px] leading-[28px] font-semibold text-[#E8E6E1]">
+              Delete problem
+            </h1>
+            <p className="text-[13.5px] text-[#7A7D84]">
+              Search for a problem to permanently remove it.
+            </p>
+          </div>
+
+          {submitError && (
+            <div className="border-l-2 border-[#E5705F] bg-[#17191D] px-3.5 py-2.5 text-[13px] text-[#E5705F]">
+              {typeof submitError === "string"
+                ? submitError
+                : "Error deleting problem."}
+            </div>
+          )}
+
+          {success && (
+            <div className="border-l-2 border-[#5BB98C] bg-[#17191D] px-3.5 py-2.5 text-[13px] text-[#5BB98C]">
+              Problem deleted. Redirecting to dashboard...
+            </div>
+          )}
+
+          <form onSubmit={handleDelete} className="space-y-5">
+            <div className="space-y-1.5 relative">
+              <label className="block text-[12px] font-medium text-[#A3A5AB]">
+                Search problem
+              </label>
+              <div className="relative">
+                <Search
+                  className="w-4 h-4 text-[#7A7D84] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.5}
+                />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full h-[40px] bg-[#0B0C0E] border border-[#31353C] focus:border-[#C6F135] rounded-[6px] pl-9 pr-4 text-[13.5px] text-[#E8E6E1] placeholder:text-[#7A7D84] focus:outline-none"
+                  placeholder="Type problem title..."
+                />
               </div>
-            )}
-          </div>
 
-          <div className="p-4 bg-white/5 border border-white/10 rounded-xl text-sm">
-            <span className="text-white/60">Selected ID: </span>
-            <span className="font-mono text-white/90">{problemId || "None"}</span>
-          </div>
+              {searchTerm.trim() && (
+                <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#17191D] border border-[#31353C] rounded-[6px] popover-shadow overflow-hidden z-20 max-h-60 overflow-y-auto">
+                  {isSearching ? (
+                    <div className="p-3.5 text-[13px] text-[#7A7D84]">
+                      Searching...
+                    </div>
+                  ) : searchResults.length > 0 ? (
+                    searchResults.map((prob) => (
+                      <div
+                        key={prob._id}
+                        onClick={() => selectProblem(prob)}
+                        className="px-3.5 py-2.5 hover:bg-[#1E2126] border-b border-[#24272D] last:border-b-0 cursor-pointer flex items-center justify-between"
+                      >
+                        <div>
+                          <div className="text-[13.5px] font-medium text-[#E8E6E1]">
+                            {prob.title}
+                          </div>
+                          <div className="font-mono text-[11px] text-[#7A7D84] capitalize">
+                            {prob.difficulty}
+                          </div>
+                        </div>
+                        {problemId === prob._id && (
+                          <Check
+                            className="w-4 h-4 text-[#E5705F]"
+                            strokeWidth={1.75}
+                          />
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-3.5 text-[13px] text-[#7A7D84]">
+                      No problems found.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
-          <button
-            type="submit"
-            disabled={isDeleting || !problemId}
-            className="w-full bg-pink-600 hover:bg-pink-500 text-white font-medium py-3 rounded-xl transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
-          >
-            {isDeleting ? "Deleting..." : "Delete Problem"}
-          </button>
-        </form>
+            <div className="bg-[#0B0C0E] border border-[#24272D] rounded-[6px] px-3.5 py-3 space-y-1">
+              <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#7A7D84]">
+                Selected problem
+              </div>
+              {problemId ? (
+                <div className="flex items-center justify-between gap-3 text-[13px]">
+                  <span className="text-[#E8E6E1] font-medium truncate">
+                    {selectedTitle}
+                  </span>
+                  <span className="font-mono text-[11.5px] text-[#7A7D84] shrink-0">
+                    {problemId}
+                  </span>
+                </div>
+              ) : (
+                <div className="font-mono text-[12px] text-[#7A7D84]">None</div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isDeleting || !problemId}
+              className="w-full h-[38px] rounded-[6px] bg-transparent hover:bg-[#E5705F]/10 border border-[#E5705F] disabled:opacity-40 text-[#E5705F] text-[13px] font-medium flex justify-center items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {isDeleting && (
+                <span className="inline-block w-3 h-3 rounded-full border border-[#E5705F]/30 border-t-[#E5705F] animate-spin" />
+              )}
+              <span>{isDeleting ? "Deleting..." : "Delete problem"}</span>
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );
